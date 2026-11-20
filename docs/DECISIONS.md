@@ -11,7 +11,8 @@ https://6cd521d2-ded4-48c0-9fa6.d80bd018307d.vdi.fpzornotzalh.eus". Se hace así
 - El proxy escucha en el 80 y el 443. Con el nombre del bastión (`DOMINIO`, en el `docker-compose.yml` de la raíz) el
   HTTP redirige a HTTPS; por IP (VPN, `desplegar.sh`, e2e) sigue en HTTP, y el reto de Let's Encrypt se sirve sin redirigir.
 - `proxy/nginx.conf` pasa a ser plantilla de la imagen de nginx (solo cambia `${DOMINIO}`).
-- `proxy/certificado.sh` elige al arrancar el certificado de `/etc/letsencrypt/live/<DOMINIO>/` o, si no existe, uno
+- `proxy/certificado.sh` elige al arrancar el certificado de `certificados/` del repo (ahí lo copia el
+  `--deploy-hook` de certbot; el Docker de snap del servidor no puede montar `/etc/letsencrypt` ni `/var/www`) o, si no existe, uno
   autofirmado, para que el despliegue no falle antes de crear el bueno. El certificado lo crea Mikel en el servidor
   (certbot, en `servidor/LEEME.md`).
 - No se toca: la cookie de sesión sigue sin `Secure` (la web también se sirve por HTTP en la VPN) y por el bastión

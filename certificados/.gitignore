@@ -1,0 +1,5 @@
+# Certificado del proxy y reto de Let's Encrypt: se crean en el servidor y no se suben
+*
+!.gitignore
+!webroot/
+!webroot/.gitkeep

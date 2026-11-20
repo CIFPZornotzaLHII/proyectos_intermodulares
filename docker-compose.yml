@@ -24,8 +24,9 @@ services:
       # Con ese nombre el proxy pasa a HTTPS y busca su certificado (proxy/nginx.conf, proxy/certificado.sh).
       DOMINIO: 6cd521d2-ded4-48c0-9fa6.d80bd018307d.vdi.fpzornotzalh.eus
     volumes:
-      - /etc/letsencrypt:/etc/letsencrypt:ro   # certificados de Let's Encrypt (los crea certbot en el servidor)
-      - /var/www/certbot:/var/www/certbot:ro   # webroot del reto HTTP-01 (certbot --webroot -w /var/www/certbot)
+      # Certificado (fullchain.pem y privkey.pem) y webroot del reto HTTP-01 (webroot/). Va dentro del repo y no
+      # en /etc ni /var/www porque el Docker del servidor es el de snap, que solo puede montar carpetas de /home.
+      - ./certificados:/certificados:ro
     depends_on:
       - proyectos-web
     healthcheck:              # desplegar.sh espera a que todos los servicios estén "healthy"

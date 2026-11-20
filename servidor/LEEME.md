@@ -81,18 +81,22 @@ En Isard: escritorio → editar → Bastión → **HTTP** activado, puertos 80 y
 va en `DOMINIO`, en el `docker-compose.yml` de la raíz. Con ese nombre el proxy:
 
 - manda a HTTPS todo lo que llegue por HTTP (por IP sigue siendo HTTP);
-- sirve el reto de Let's Encrypt desde `/var/www/certbot` del servidor;
-- usa el certificado de `/etc/letsencrypt/live/<DOMINIO>/` (`fullchain.pem` y `privkey.pem`) y,
-  mientras no exista, uno autofirmado para poder arrancar. Con el autofirmado, un navegador que ya haya
-  visitado Isard no deja entrar (HSTS del dominio de Isard); en una ventana de incógnito sí.
+- sirve el reto de Let's Encrypt desde `certificados/webroot/` del repo;
+- usa el certificado de `certificados/` del repo (`fullchain.pem` y `privkey.pem`) y, mientras no
+  exista, uno autofirmado para poder arrancar. Con el autofirmado, un navegador que ya haya visitado
+  Isard no deja entrar (HSTS del dominio de Isard); en una ventana de incógnito sí.
 
-Certificado, una vez, en el servidor y con el proxy ya desplegado:
+La carpeta va dentro del repo (su contenido no se sube) porque el Docker del servidor es el de snap y
+no puede montar `/etc/letsencrypt` ni `/var/www`.
+
+Certificado, una vez, en el servidor, como `administrador` y con el proxy ya desplegado:
 
 ```bash
 sudo apt-get install -y certbot
-sudo certbot certonly --webroot -w /var/www/certbot   -d 6cd521d2-ded4-48c0-9fa6.d80bd018307d.vdi.fpzornotzalh.eus   --deploy-hook 'docker restart pi-proxy-1'
+C=/home/administrador/proyectos_intermodulares/certificados
+D=6cd521d2-ded4-48c0-9fa6.d80bd018307d.vdi.fpzornotzalh.eus
+sudo certbot certonly --webroot -w $C/webroot -d $D   --deploy-hook "cp -L /etc/letsencrypt/live/$D/fullchain.pem /etc/letsencrypt/live/$D/privkey.pem $C/ && docker restart pi-proxy-1"
 ```
 
-El `--deploy-hook` reinicia el proxy al crear el certificado y en cada renovación (certbot renueva
-solo). Si el certificado se crea de otra forma, basta dejar los dos `.pem` en esa carpeta y lanzar
-`docker restart pi-proxy-1`. Comprobación: `docker logs pi-proxy-1 | grep certificado.sh`.
+El `--deploy-hook` copia el certificado a `certificados/` y reinicia el proxy, al crearlo y en cada
+renovación (certbot renueva solo). Comprobación: `docker logs pi-proxy-1 | grep certificado.sh`.
