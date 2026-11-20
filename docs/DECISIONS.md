@@ -3,6 +3,20 @@
 Formato: `### D-n · título · fecha · estado`, la más reciente arriba. En una rama de la fábrica se escribe `D-NEW` y
 el orquestador la numera al fusionar. La decisión más reciente manda sobre `SPEC.md`.
 
+### D-49 · HTTPS por el bastión de Isard en el proxy · 2026-11-20 · vigente
+Petición: "Para activar bastion en isard hay que cambiar la config de nginx para que use el nombre de [la URL del
+bastión] y use https, con ssl activado luego yo lanzo el comando que crea los certificados en el servers", hecho antes
+en `server_isard_som` y después "vamos a aplicar estos mismos cambios a proyecto intermodular con la url de bation
+https://6cd521d2-ded4-48c0-9fa6.d80bd018307d.vdi.fpzornotzalh.eus". Se hace así:
+- El proxy escucha en el 80 y el 443. Con el nombre del bastión (`DOMINIO`, en el `docker-compose.yml` de la raíz) el
+  HTTP redirige a HTTPS; por IP (VPN, `desplegar.sh`, e2e) sigue en HTTP, y el reto de Let's Encrypt se sirve sin redirigir.
+- `proxy/nginx.conf` pasa a ser plantilla de la imagen de nginx (solo cambia `${DOMINIO}`).
+- `proxy/certificado.sh` elige al arrancar el certificado de `/etc/letsencrypt/live/<DOMINIO>/` o, si no existe, uno
+  autofirmado, para que el despliegue no falle antes de crear el bueno. El certificado lo crea Mikel en el servidor
+  (certbot, en `servidor/LEEME.md`).
+- No se toca: la cookie de sesión sigue sin `Secure` (la web también se sirve por HTTP en la VPN) y por el bastión
+  todas las visitas llegan con la IP del bastión (el límite de intentos de login por IP las cuenta juntas).
+
 ### D-48 · Tarjetas sin caja, proyectos de ejemplo marcados y enlace al fork · 2026-11-13 · vigente
 Peticiones: "la pagina principal me gusta pero las tarejatas de proyecto no tanto"; tras ver el prototipo y la revisión
 con tasteskill, "Aplica todos los cambios y desplega"; y "Indica en la web que los proyectos son EJEMPLOS para que quede

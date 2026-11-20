@@ -1,9 +1,10 @@
 # Servidor de los proyectos intermodulares · PI (CIFP Zornotza LHII)
-# El proxy (nginx en el 80) reparte cada ruta a su aplicación. Cada aplicación vive en apps/<nombre>/ con su
+# El proxy (nginx en el 80 y el 443) reparte cada ruta a su aplicación. Cada aplicación vive en apps/<nombre>/ con su
 # propio docker-compose.yml, que se incluye aquí.
 #   docker compose up -d --build --wait   (siempre desde esta carpeta, la raíz del repo)
 #        http://IP-DEL-SERVIDOR/             → redirige a /proyectos/
 #        http://IP-DEL-SERVIDOR/proyectos/   → web de proyectos (portada, galería, login, landings)
+#        https://DOMINIO/proyectos/          → lo mismo desde fuera, por el bastión de Isard
 # Para añadir una aplicación: su carpeta en apps/, una línea en include, su location en proxy/nginx.conf.
 # Nombres de servicio con prefijo (proyectos-api…) para que no choquen entre aplicaciones.
 name: pi
@@ -12,11 +13,19 @@ include:
   - apps/proyectos/docker-compose.yml   # lee las claves de apps/proyectos/.env
 
 services:
-  proxy:                      # reverse proxy en el 80
+  proxy:                      # reverse proxy en el 80 y el 443
     build: ./proxy
     restart: unless-stopped
     ports:
       - "80:80"
+      - "443:443"
+    environment:
+      # Nombre público del servidor: la URL HTTP/HTTPS del bastión de Isard (escritorio → Bastión).
+      # Con ese nombre el proxy pasa a HTTPS y busca su certificado (proxy/nginx.conf, proxy/certificado.sh).
+      DOMINIO: 6cd521d2-ded4-48c0-9fa6.d80bd018307d.vdi.fpzornotzalh.eus
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt:ro   # certificados de Let's Encrypt (los crea certbot en el servidor)
+      - /var/www/certbot:/var/www/certbot:ro   # webroot del reto HTTP-01 (certbot --webroot -w /var/www/certbot)
     depends_on:
       - proyectos-web
     healthcheck:              # desplegar.sh espera a que todos los servicios estén "healthy"

@@ -68,6 +68,31 @@ Tres formas, de menos a más automática. Todas ejecutan `desplegar.sh` en el se
 
 ## Acceso del alumnado
 
-La web se sirve en HTTP dentro de la red de Isard / WireGuard: `http://IP-DEL-SERVIDOR/proyectos/`. Las
-contraseñas viajan sin cifrar dentro de la VPN; si la web se abre a internet, pon TLS delante (Caddy o
-certbot en el proxy) antes de dar cuentas reales.
+Dos entradas a la misma web:
+
+- **Desde fuera, por el bastión de Isard y con HTTPS**: `https://6cd521d2-ded4-48c0-9fa6.d80bd018307d.vdi.fpzornotzalh.eus/proyectos/`
+- Dentro de la red de Isard / WireGuard, por IP y en HTTP: `http://IP-DEL-SERVIDOR/proyectos/`. Ahí las
+  contraseñas viajan sin cifrar dentro de la VPN.
+
+### Bastión de Isard por HTTPS
+
+En Isard: escritorio → editar → Bastión → **HTTP** activado, puertos 80 y 443. El nombre público es la
+*URL HTTPS* de la ventana del bastión (el ID del bastión con el último guion cambiado por un punto) y
+va en `DOMINIO`, en el `docker-compose.yml` de la raíz. Con ese nombre el proxy:
+
+- manda a HTTPS todo lo que llegue por HTTP (por IP sigue siendo HTTP);
+- sirve el reto de Let's Encrypt desde `/var/www/certbot` del servidor;
+- usa el certificado de `/etc/letsencrypt/live/<DOMINIO>/` (`fullchain.pem` y `privkey.pem`) y,
+  mientras no exista, uno autofirmado para poder arrancar. Con el autofirmado, un navegador que ya haya
+  visitado Isard no deja entrar (HSTS del dominio de Isard); en una ventana de incógnito sí.
+
+Certificado, una vez, en el servidor y con el proxy ya desplegado:
+
+```bash
+sudo apt-get install -y certbot
+sudo certbot certonly --webroot -w /var/www/certbot   -d 6cd521d2-ded4-48c0-9fa6.d80bd018307d.vdi.fpzornotzalh.eus   --deploy-hook 'docker restart pi-proxy-1'
+```
+
+El `--deploy-hook` reinicia el proxy al crear el certificado y en cada renovación (certbot renueva
+solo). Si el certificado se crea de otra forma, basta dejar los dos `.pem` en esa carpeta y lanzar
+`docker restart pi-proxy-1`. Comprobación: `docker logs pi-proxy-1 | grep certificado.sh`.
