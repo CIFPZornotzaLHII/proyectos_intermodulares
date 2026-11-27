@@ -34,3 +34,12 @@ services:
       interval: 10s
       timeout: 3s
       retries: 3
+
+# La red de los contenedores va con MTU 1300, por debajo de la de la interfaz WireGuard de Isard (1386),
+# que es por donde entra el bastión. Con el 1500 por defecto de Docker, el contenedor anuncia que acepta
+# paquetes que por ese túnel no caben: el saludo TLS de Chrome (más de 1500 bytes desde que lleva clave
+# poscuántica) se pierde y la página no carga por HTTPS, aunque con curl sí funcione.
+networks:
+  default:
+    driver_opts:
+      com.docker.network.driver.mtu: "1300"
